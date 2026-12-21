@@ -1,0 +1,37 @@
+packages:
+  - "__tests__"
+  - "__tests__/*"
+  - "__tests__/*/*"
+  - "packages/*"
+  - "packages/$legacy/*"
+  - "packages/$private/*"
+  - "examples/**"
+  - "!examples/**/.next/**"
+  - "!examples/**/.output"
+  - "serwist-e2e-test"
+overrides:
+  "@serwist/astro": "workspace:*"
+  "@serwist/build": "workspace:*"
+  "@serwist/cli": "workspace:*"
+  "@serwist/next": "workspace:*"
+  "@serwist/nuxt": "workspace:*"
+  "@serwist/react-router": "workspace:*"
+  "@serwist/recipes": "workspace:*"
+  "@serwist/streams": "workspace:*"
+  "@serwist/svelte": "workspace:*"
+  "@serwist/turbopack": "workspace:*"
+  "@serwist/utils": "workspace:*"
+  "@serwist/vite": "workspace:*"
+  "@serwist/webpack-plugin": "workspace:*"
+  "@serwist/window": "workspace:*"
+  "serwist": "workspace:*"
+minimumReleaseAge: 1440
+shellEmulator: true
+engineStrict: true
+allowBuilds:
+  "@parcel/watcher": true
+  '@sveltejs/kit': set this to true or false
+  "@swc/core": true
+  core-js: true
+  esbuild: true
+  sharp: true

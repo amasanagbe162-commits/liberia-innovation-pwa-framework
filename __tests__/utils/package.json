@@ -1,0 +1,16 @@
+{
+  "name": "@serwist-tests/utils",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --config ../vitest.config.ts"
+  },
+  "devDependencies": {
+    "@serwist/utils": "workspace:*",
+    "vitest": "5.0.3"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@serwist-tests/next",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    "./utils": "./utils/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --config ../vitest.config.ts"
+  },
+  "devDependencies": {
+    "@serwist/next": "workspace:*",
+    "serwist": "workspace:*",
+    "vitest": "5.0.3"
+  }
+}

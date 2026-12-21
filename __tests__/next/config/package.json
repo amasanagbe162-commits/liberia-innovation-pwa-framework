@@ -1,0 +1,14 @@
+{
+  "name": "@serwist-tests/next-config",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -p none 'serwist build --watch' 'next dev'",
+    "build": "next build && serwist build"
+  },
+  "devDependencies": {
+    "@serwist/cli": "workspace:*",
+    "concurrently": "10.0.5",
+    "esbuild": "0.28.2",
+    "next": "16.3.8"
+  }
+}

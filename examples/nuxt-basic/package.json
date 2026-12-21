@@ -1,0 +1,22 @@
+{
+  "name": "@serwist-example/nuxt-basic",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "npm run prep && nuxt build",
+    "dev": "npm run prep && nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "prep": "nuxt prepare"
+  },
+  "devDependencies": {
+    "@serwist/nuxt": "latest",
+    "@serwist/vite": "latest",
+    "nuxt": "4.5.2",
+    "serwist": "latest",
+    "vue": "3.5.43",
+    "vue-router": "5.3.1"
+  }
+}

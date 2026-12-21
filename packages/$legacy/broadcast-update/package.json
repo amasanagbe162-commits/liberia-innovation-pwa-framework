@@ -1,0 +1,54 @@
+{
+  "name": "@serwist/broadcast-update",
+  "version": "9.6.0",
+  "type": "module",
+  "description": "A module that uses the Broadcast Channel API to announce when a cached response has updated.",
+  "files": [
+    "src",
+    "dist"
+  ],
+  "keywords": [
+    "serwist",
+    "serwistjs",
+    "service worker",
+    "sw",
+    "serwist-plugin",
+    "broadcastchannel"
+  ],
+  "author": "Google's Web DevRel Team",
+  "contributors": [
+    "Serwist <ducanh2912.rusty@gmail.com> (https://serwist.pages.dev/)"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/serwist/serwist",
+  "bugs": "https://github.com/serwist/serwist/issues",
+  "homepage": "https://serwist.pages.dev",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "dependencies": {
+    "serwist": "workspace:*"
+  },
+  "scripts": {
+    "build": "rimraf dist && NODE_ENV=production tsdown",
+    "lint": "biome lint ./src",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "tsdown": "0.23.0",
+    "typescript": "7.0.2"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  }
+}

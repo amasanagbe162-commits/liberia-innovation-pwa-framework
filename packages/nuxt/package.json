@@ -1,0 +1,92 @@
+{
+  "name": "@serwist/nuxt",
+  "version": "9.6.0",
+  "type": "module",
+  "description": "A Nuxt module that integrates Serwist into your application.",
+  "files": [
+    "src",
+    "dist"
+  ],
+  "keywords": [
+    "nuxt",
+    "pwa",
+    "vite",
+    "vite-plugin",
+    "serwist",
+    "serwistjs",
+    "pwa",
+    "sw",
+    "service worker",
+    "web",
+    "service-worker",
+    "nuxt-module"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": "https://github.com/serwist/serwist",
+  "bugs": "https://github.com/serwist/serwist/issues",
+  "homepage": "https://serwist.pages.dev",
+  "main": "./dist/module.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/types.d.mts",
+      "default": "./dist/module.mjs"
+    }
+  },
+  "build": {
+    "externals": [
+      "node:child_process",
+      "node:fs",
+      "node:path",
+      "consola",
+      "esbuild",
+      "rollup",
+      "vite",
+      "@nuxt/kit",
+      "@serwist/build",
+      "@serwist/vite",
+      "virtual:serwist-nuxt-configuration",
+      "virtual:serwist"
+    ]
+  },
+  "scripts": {
+    "build": "nuxt-module-build prepare && nuxt-module-build build",
+    "dev": "nuxi dev playground --port 5173",
+    "dev:generate": "nuxi generate playground",
+    "dev:generate:netlify": "NITRO_PRESET=netlify nuxi generate playground",
+    "dev:generate:vercel": "NITRO_PRESET=vercel nuxi generate playground",
+    "dev:build": "nuxi build playground",
+    "dev:prepare": "nuxt-module-build build --stub && nuxt-module-build prepare && nuxi prepare playground",
+    "dev:preview:build": "nr dev:build && node playground/.output/server/index.mjs",
+    "dev:preview:generate": "nr dev:generate && serve playground/dist"
+  },
+  "dependencies": {
+    "@nuxt/kit": "4.5.2",
+    "@serwist/build": "workspace:*",
+    "@serwist/utils": "workspace:*",
+    "@serwist/vite": "workspace:*",
+    "@serwist/window": "workspace:*"
+  },
+  "devDependencies": {
+    "@nuxt/module-builder": "1.0.3",
+    "@nuxt/schema": "4.5.2",
+    "@types/node": "26.6.4",
+    "nuxt": "4.5.2",
+    "rimraf": "6.1.3",
+    "serve": "14.2.6",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "unbuild": "3.6.1",
+    "vite": "8.3.2",
+    "vue-tsc": "3.3.12"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0.0",
+    "vite": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
+  }
+}

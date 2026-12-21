@@ -1,0 +1,110 @@
+{
+  "name": "@serwist/vite",
+  "version": "9.6.0",
+  "type": "module",
+  "description": "A module that integrates Serwist into your Vite application.",
+  "files": [
+    "src",
+    "dist",
+    "*.d.mts"
+  ],
+  "keywords": [
+    "react",
+    "remix",
+    "vue",
+    "preact",
+    "svelte",
+    "sveltekit",
+    "solidjs",
+    "vite",
+    "vite-plugin",
+    "serwist",
+    "serwistjs",
+    "pwa",
+    "sw",
+    "service worker",
+    "web",
+    "service-worker"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "antfu <anthonyfu117@hotmail.com>",
+  "contributors": [
+    "Serwist <ducanh2912.rusty@gmail.com> (https://serwist.pages.dev/)"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/serwist/serwist",
+  "bugs": "https://github.com/serwist/serwist/issues",
+  "homepage": "https://serwist.pages.dev",
+  "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "typesVersions": {
+    "*": {
+      "worker": [
+        "./dist/index.worker.d.mts"
+      ],
+      "schema": [
+        "./dist/index.schema.d.mts"
+      ],
+      "typings": [
+        "./typings.d.mts"
+      ]
+    }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./worker": {
+      "types": "./dist/index.worker.d.mts",
+      "default": "./dist/index.worker.mjs"
+    },
+    "./schema": {
+      "types": "./dist/index.schema.d.mts",
+      "default": "./dist/index.schema.mjs"
+    },
+    "./typings": {
+      "types": "./typings.d.mts"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "rimraf dist && NODE_ENV=production tsdown",
+    "dev": "tsdown --watch",
+    "lint": "biome lint ./src",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@serwist/build": "workspace:*",
+    "@serwist/utils": "workspace:*",
+    "glob": "~14.0.6",
+    "kolorist": "1.8.0",
+    "serwist": "workspace:*",
+    "zod": "~4.6.7"
+  },
+  "devDependencies": {
+    "@serwist/window": "workspace:*",
+    "@types/node": "26.6.4",
+    "rollup": "4.64.0",
+    "serwist": "workspace:*",
+    "tsdown": "0.23.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.2"
+  },
+  "peerDependencies": {
+    "rollup": ">=4.0.0",
+    "typescript": ">=5.0.0",
+    "vite": ">=5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "rollup": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  }
+}
