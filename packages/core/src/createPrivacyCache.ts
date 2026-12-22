@@ -24,7 +24,10 @@ export interface PrivacyCacheOptions {
 const rejectPrivateResponses: SerwistPlugin = {
   cacheWillUpdate: async ({ response }) => {
     if (response.status !== 200) return null;
-    return /\b(private|no-store)\b/i.test(response.headers.get("Cache-Control") ?? "") ? null : response;
+    if (/\b(private|no-store)\b/i.test(response.headers.get("Cache-Control") ?? "")) return null;
+    // A response that varies by credentials is personalised, and the cache cannot tell cookies apart.
+    const varies = (response.headers.get("Vary") ?? "").split(",").map((name) => name.trim().toLowerCase());
+    return varies.some((name) => name === "*" || name === "cookie" || name === "authorization") ? null : response;
   },
 };
 

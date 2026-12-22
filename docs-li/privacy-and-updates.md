@@ -27,7 +27,9 @@ Only `/_next/static/` and the `publicPaths` you list are cached at runtime. Page
 You are still responsible for these:
 
 - **Turn off `cacheOnNavigation` with `@serwist/next`** (`next.config`). It writes pages to Cache Storage directly, bypassing these rules.
-- List a path in `publicPaths` only if every visitor gets the same response.
+- **Turn off `cacheOnNavigation` on `SerwistProvider` as well** (`@serwist/turbopack`). With this preset it only repeats every page request.
+- With a `basePath`, pass `immutablePaths: ["/<basePath>/_next/static/"]`, or build files will not be cached.
+- List a path in `publicPaths` only if every visitor gets the same response. Responses sent with `Cache-Control: private` or `no-store`, or a `Vary` of `Cookie`, `Authorization` or `*`, are never stored.
 - Precached entries (`public/`, `additionalPrecacheEntries`) are stored regardless. Do not put private content there.
 - Do not add other `runtimeCaching` rules before the preset that match private data.
 - The browser's HTTP cache is separate. Send `Cache-Control: no-store` for private responses.

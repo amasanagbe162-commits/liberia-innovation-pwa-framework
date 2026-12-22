@@ -41,6 +41,19 @@ describe("createPrivacyCache", () => {
     expect(route("/docs/intro", { RSC: "1" }, options)).toBe("network");
   });
 
+  it("refuses responses that vary by credentials", async () => {
+    const handler = createPrivacyCache({ publicPaths: ["/"] })[1]!.handler as unknown as {
+      plugins: { cacheWillUpdate?: (o: { response: Response }) => Promise<Response | null> }[];
+    };
+    const filter = handler.plugins.find((plugin) => plugin.cacheWillUpdate)!.cacheWillUpdate!;
+    const check = (vary: string) => filter({ response: new Response("x", { headers: { Vary: vary } }) });
+    expect(await check("Cookie")).toBeNull();
+    expect(await check("Accept-Encoding, cookie")).toBeNull();
+    expect(await check("Authorization")).toBeNull();
+    expect(await check("*")).toBeNull();
+    expect(await check("Accept-Encoding, RSC")).toBeInstanceOf(Response);
+  });
+
   it("refuses responses marked private or no-store", async () => {
     const handler = createPrivacyCache()[0]!.handler as unknown as {
       plugins: { cacheWillUpdate?: (o: { response: Response }) => Promise<Response | null> }[];

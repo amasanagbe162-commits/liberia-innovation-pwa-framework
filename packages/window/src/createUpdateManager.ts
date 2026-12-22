@@ -90,7 +90,7 @@ export const createUpdateManager = (options: UpdateManagerOptions = {}) => {
       waiting.postMessage({ type: "SKIP_WAITING" });
     },
     checkForUpdate: async () => {
-      await registration?.update();
+      await (registration ?? (await container?.getRegistration()))?.update();
     },
   };
 };

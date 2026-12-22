@@ -65,6 +65,12 @@ describe("createUpdateManager", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  it("checks for updates through the registration", async () => {
+    const { manager, registration } = await setup();
+    await manager.checkForUpdate();
+    expect(registration.update).toHaveBeenCalledOnce();
+  });
+
   it("stops listening after unsubscribe", async () => {
     const { manager, takeOver, unsubscribe } = await setup();
     unsubscribe();
