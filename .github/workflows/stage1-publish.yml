@@ -1,0 +1,101 @@
+name: Stage 1 publish (temporary)
+on:
+  push:
+    branches: [stage-1]
+    paths: [.github/workflows/stage1-publish.yml]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.x
+      - name: Apply Stage 1 edits
+        run: |
+          python3 - <<'PY'
+          import glob, pathlib, re
+
+          def edit(path, old, new):
+              p = pathlib.Path(path)
+              s = p.read_text()
+              assert old in s, (path, old)
+              p.write_text(s.replace(old, new, 1))
+
+          def append(path, text):
+              p = pathlib.Path(path)
+              p.write_text(p.read_text() + text)
+
+          edit("biome.json", "schemas/2.4.13/", "schemas/2.5.15/")
+          edit("biome.json", '"recommended": true,', '"preset": "recommended",')
+          edit("pnpm-workspace.yaml", "overrides:\n", 'overrides:\n  "vite@>=8.0.0 <8.3.7": "8.3.8"\n')
+
+          for path in glob.glob("*/**/package.json", recursive=True):
+              if "node_modules" in path:
+                  continue
+              p = pathlib.Path(path)
+              s = p.read_text()
+              p.write_text(s.replace('"next": "16.3.8"', '"next": "16.5.1"').replace('"vite": "8.3.2"', '"vite": "8.3.8"'))
+
+          append("packages/core/src/index.ts", '\nexport { createPrivacyCache, type PrivacyCacheOptions } from "./createPrivacyCache.js";\n')
+          append("packages/window/src/index.ts", '\nexport { clearRuntimeCaches } from "./clearRuntimeCaches.js";\nexport { createUpdateManager, type UpdateManagerOptions, type UpdateState } from "./createUpdateManager.js";\n')
+
+          worker = '''
+          /**
+           * Opt-in alternative to `defaultCache` that never stores pages, API responses or
+           * cross-origin requests. Caching is disabled in development.
+           */
+          export const createPrivacyCache = (options?: PrivacyCacheOptions): RuntimeCaching[] =>
+            process.env.NODE_ENV !== "production" ? [{ matcher: () => true, handler: new NetworkOnly() }] : createBasePrivacyCache(options);
+
+          export { clearRuntimeCaches } from "@serwist/window";
+          '''
+          for name in ("next", "turbo"):
+              edit(f"packages/{name}/src/index.react.tsx", "export { useSerwist };", 'export { clearRuntimeCaches } from "@serwist/window";\nexport { useServiceWorkerUpdate } from "./lib/useServiceWorkerUpdate.js";\nexport { useSerwist };')
+              path = f"packages/{name}/src/index.worker.ts"
+              edit(path, 'from "serwist";\n', 'from "serwist";\nimport { createPrivacyCache as createBasePrivacyCache, type PrivacyCacheOptions } from "serwist";\n')
+              append(path, worker)
+
+          base = "examples/next-basic/"
+          edit(base + "next.config.mjs", "cacheOnNavigation: true,", "cacheOnNavigation: false,\n  reloadOnOnline: false,")
+          sw = base + "app/sw.ts"
+          edit(sw, "import { defaultCache }", "import { clearRuntimeCaches, createPrivacyCache }")
+          edit(sw, "skipWaiting: true,", "skipWaiting: false,")
+          edit(sw, "runtimeCaching: defaultCache,", "runtimeCaching: createPrivacyCache(),")
+          edit(sw, "serwist.addEventListeners();", '// Remove anything an earlier caching setup may have stored.\nself.addEventListener("activate", (event) => {\n  event.waitUntil(clearRuntimeCaches((name) => name.startsWith("privacy-")));\n});\n\nserwist.addEventListeners();')
+          layout = base + "app/layout.tsx"
+          edit(layout, 'import type { ReactNode } from "react";', 'import type { ReactNode } from "react";\nimport { UpdateBanner } from "./update-banner";')
+          edit(layout, "<body>{children}</body>", "<body>\n        <UpdateBanner />\n        {children}\n      </body>")
+
+          for path, title in [
+              ("__tests__/next/base-path/public/next.svg", "Next"),
+              ("__tests__/next/config/public/next.svg", "Next"),
+              ("__tests__/turbo/base-path/public/next.svg", "Next"),
+              ("examples/rsbuild/src/assets/rspack.svg", "Rspack"),
+              ("examples/tanstack-start-basic/public/tanstack-word-logo-white.svg", "Tanstack"),
+          ]:
+              p = pathlib.Path(path)
+              p.write_text(re.sub(r"(<svg\b[^>]*>)", lambda m: f"{m[1]}<title>{title} logo</title>", p.read_text(), count=1))
+          PY
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm code-check
+      - run: pnpm test
+      - run: pnpm audit --prod --audit-level high
+      - name: Commit to stage-1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Stage 1: apply edits and regenerate lockfile"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:stage-1
