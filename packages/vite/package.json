@@ -92,7 +92,7 @@
     "serwist": "workspace:*",
     "tsdown": "0.23.0",
     "typescript": "7.0.2",
-    "vite": "8.3.2"
+    "vite": "8.3.8"
   },
   "peerDependencies": {
     "rollup": ">=4.0.0",

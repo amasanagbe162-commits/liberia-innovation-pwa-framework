@@ -1,4 +1,4 @@
-import { defaultCache } from "@serwist/next/worker";
+import { clearRuntimeCaches, createPrivacyCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { Serwist } from "serwist";
 
@@ -15,10 +15,10 @@ declare const self: ServiceWorkerGlobalScope;
 
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
-  skipWaiting: true,
+  skipWaiting: false,
   clientsClaim: true,
   navigationPreload: true,
-  runtimeCaching: defaultCache,
+  runtimeCaching: createPrivacyCache(),
   fallbacks: {
     entries: [
       {
@@ -29,6 +29,11 @@ const serwist = new Serwist({
       },
     ],
   },
+});
+
+// Remove anything an earlier caching setup may have stored.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(clearRuntimeCaches((name) => name.startsWith("privacy-")));
 });
 
 serwist.addEventListeners();

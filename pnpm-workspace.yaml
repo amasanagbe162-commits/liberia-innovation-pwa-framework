@@ -10,6 +10,7 @@ packages:
   - "!examples/**/.output"
   - "serwist-e2e-test"
 overrides:
+  "vite@>=8.0.0 <8.3.7": "8.3.8"
   "@serwist/astro": "workspace:*"
   "@serwist/build": "workspace:*"
   "@serwist/cli": "workspace:*"

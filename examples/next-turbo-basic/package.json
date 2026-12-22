@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@serwist/turbopack": "latest",
-    "next": "16.3.8",
+    "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "serwist": "preview"

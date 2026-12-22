@@ -1,4 +1,5 @@
 import type { RuntimeCaching } from "serwist";
+import { createPrivacyCache as createBasePrivacyCache, type PrivacyCacheOptions } from "serwist";
 import { CacheFirst, ExpirationPlugin, NetworkFirst, NetworkOnly, RangeRequestsPlugin, StaleWhileRevalidate } from "serwist";
 
 export const PAGES_CACHE_NAME = {
@@ -272,3 +273,12 @@ export const defaultCache: RuntimeCaching[] =
           handler: new NetworkOnly(),
         },
       ];
+
+/**
+ * Opt-in alternative to `defaultCache` that never stores pages, API responses or
+ * cross-origin requests. Caching is disabled in development.
+ */
+export const createPrivacyCache = (options?: PrivacyCacheOptions): RuntimeCaching[] =>
+  process.env.NODE_ENV !== "production" ? [{ matcher: () => true, handler: new NetworkOnly() }] : createBasePrivacyCache(options);
+
+export { clearRuntimeCaches } from "@serwist/window";

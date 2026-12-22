@@ -123,3 +123,5 @@ export type {
   GoogleAnalyticsInitializeOptions,
 };
 export type * from "./types.js";
+
+export { createPrivacyCache, type PrivacyCacheOptions } from "./createPrivacyCache.js";
