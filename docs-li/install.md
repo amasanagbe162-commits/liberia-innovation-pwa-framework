@@ -27,11 +27,11 @@ Outside React, use `createInstallManager` from `@serwist/window`.
 | `ios` | iPhone or iPad. Show instructions. |
 | `unavailable` | Nothing to offer from the page. The browser menu may still allow installing. |
 
-`promptInstall()` must be called from a click. It resolves to `accepted`, `dismissed` or `unavailable`. Each browser event works once.
+`promptInstall()` must be called from a click. It resolves to `accepted`, `dismissed` or `unavailable`. Each browser event works once. A call without a click resolves to `unavailable` and keeps the event.
 
 ## Catching an early event
 
-The browser can fire `beforeinstallprompt` before your component loads. To keep it, add this to the root layout. It also hides the browser's own install banner, so add it only if you show a button. A strict Content Security Policy needs a nonce or hash for it.
+The browser can fire `beforeinstallprompt` before your component loads. To keep it, add this to the root layout (Pages Router: inside `<Head>` in `pages/_document`). It also hides the browser's own install banner, so add it only if you show a button. A strict Content Security Policy needs a nonce or hash for it.
 
 ```tsx
 <script
@@ -46,6 +46,7 @@ The browser can fire `beforeinstallprompt` before your component loads. To keep 
 - You still need a valid web app manifest with icons, served over HTTPS.
 - `beforeinstallprompt` is Chromium-only and non-standard. Firefox and Safari do not fire it.
 - A normal browser tab cannot reliably tell that the app was installed earlier.
+- An installed app whose manifest uses `display: fullscreen` is not reported as `installed` outside iOS.
 - iOS has no install dialog. Menu wording differs between versions and browsers.
 - `inAppBrowser` and iOS detection read the user agent and can be wrong.
 - Remembering that a visitor dismissed your notice is up to you.

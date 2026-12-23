@@ -64,10 +64,26 @@ describe("createInstallManager", () => {
   it("recovers when the browser refuses to prompt", async () => {
     const { target, manager } = setup();
     const event = installEvent();
-    event.prompt.mockRejectedValue(new Error("no user gesture"));
+    event.prompt.mockRejectedValue(new Error("already used"));
     target.dispatchEvent(event);
     expect(await manager.promptInstall()).toBe("unavailable");
     expect(manager.getSnapshot().status).toBe("unavailable");
+  });
+
+  it("keeps the event when it was called without a user gesture", async () => {
+    const { target, manager } = setup();
+    const event = installEvent();
+    event.prompt.mockRejectedValueOnce(new DOMException("no user gesture", "NotAllowedError"));
+    target.dispatchEvent(event);
+    expect(await manager.promptInstall()).toBe("unavailable");
+    expect(manager.getSnapshot().status).toBe("prompt");
+    expect(await manager.promptInstall()).toBe("accepted");
+  });
+
+  it("trusts the browser over the in-app guess once it offers a prompt", () => {
+    const { target, manager } = setup({ userAgent: `${ANDROID} Instagram 400.0` });
+    target.dispatchEvent(installEvent());
+    expect(manager.getSnapshot()).toEqual({ status: "prompt", inAppBrowser: false });
   });
 
   it("picks up an event captured before it was created", () => {

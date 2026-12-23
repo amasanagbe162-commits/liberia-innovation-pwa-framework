@@ -73,7 +73,10 @@ export const createInstallManager = (options: InstallManagerOptions = {}) => {
       (e) => {
         e.preventDefault();
         event = e as InstallPromptEvent;
-        if (state.status !== "installed") setStatus("prompt");
+        if (state.status === "installed") return;
+        // A browser that offers to install is not a limited in-app browser.
+        state = { ...state, inAppBrowser: false };
+        setStatus("prompt");
       },
       { signal: abort.signal },
     );
@@ -107,7 +110,12 @@ export const createInstallManager = (options: InstallManagerOptions = {}) => {
         const { outcome } = await current.userChoice;
         if (state.status === "prompt" && !event) setStatus("unavailable");
         return outcome;
-      } catch {
+      } catch (error) {
+        // Without a user gesture the browser does not use up the event, so keep it.
+        if (!event && (error as Error).name === "NotAllowedError") {
+          event = current;
+          if (stash) stash.__serwistInstallEvent = current;
+        }
         if (!event) setStatus("unavailable");
         return "unavailable";
       }
