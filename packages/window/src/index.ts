@@ -16,3 +16,10 @@ export * from "./utils/SerwistEvent.js";
 
 export { clearRuntimeCaches } from "./clearRuntimeCaches.js";
 export { createUpdateManager, type UpdateManagerOptions, type UpdateState } from "./createUpdateManager.js";
+export {
+  createInstallManager,
+  type InstallManagerOptions,
+  type InstallOutcome,
+  type InstallState,
+  type InstallStatus,
+} from "./createInstallManager.js";
