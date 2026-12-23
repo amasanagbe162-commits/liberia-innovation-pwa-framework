@@ -13,3 +13,6 @@ export { messageSW, Serwist };
 
 // See https://github.com/GoogleChrome/workbox/issues/2770
 export * from "./utils/SerwistEvent.js";
+
+export { clearRuntimeCaches } from "./clearRuntimeCaches.js";
+export { createUpdateManager, type UpdateManagerOptions, type UpdateState } from "./createUpdateManager.js";

@@ -9,6 +9,6 @@
     "@serwist/cli": "workspace:*",
     "concurrently": "10.0.5",
     "esbuild": "0.28.2",
-    "next": "16.3.8"
+    "next": "16.5.1"
   }
 }

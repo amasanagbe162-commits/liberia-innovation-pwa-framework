@@ -90,4 +90,6 @@ export function SerwistProvider({
   return <SerwistContext.Provider value={{ serwist }}>{children}</SerwistContext.Provider>;
 }
 
+export { clearRuntimeCaches } from "@serwist/window";
+export { useServiceWorkerUpdate } from "./lib/useServiceWorkerUpdate.js";
 export { useSerwist };
