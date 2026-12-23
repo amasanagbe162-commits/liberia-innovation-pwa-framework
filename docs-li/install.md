@@ -51,3 +51,11 @@ The browser can fire `beforeinstallprompt` before your component loads. To keep 
 - `inAppBrowser` and iOS detection read the user agent and can be wrong.
 - Remembering that a visitor dismissed your notice is up to you.
 - The newer Web Install API (`navigator.install`) is not used.
+
+## Device testing
+
+| Platform | Result |
+|---|---|
+| Android phone (real device) | Installation and basic PWA functionality worked, as reported by the project owner on 23 December 2026. The test site was built from commit `bb49447`. Phone model, Android version and browser were not recorded. |
+| iPhone and iPad | Not tested on a real device. |
+| Automated | Unit tests, and headless Chromium with a simulated install event. |
