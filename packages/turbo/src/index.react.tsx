@@ -91,5 +91,6 @@ export function SerwistProvider({
 }
 
 export { clearRuntimeCaches } from "@serwist/window";
+export { useInstallPrompt } from "./lib/useInstallPrompt.js";
 export { useServiceWorkerUpdate } from "./lib/useServiceWorkerUpdate.js";
 export { useSerwist };

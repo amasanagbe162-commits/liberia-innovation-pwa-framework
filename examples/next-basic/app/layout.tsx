@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { InstallButton } from "./install-button";
 import { UpdateBanner } from "./update-banner";
 
 const APP_NAME = "NJS App";
@@ -35,6 +36,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" dir="ltr">
       <head>
+        {/* Keeps an install event that fires before React loads. */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant string, no user input.
+          dangerouslySetInnerHTML={{
+            __html: 'addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__serwistInstallEvent=e})',
+          }}
+        />
         <style>{`
             html, body, #__next {
               height: 100%;
@@ -49,6 +57,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <UpdateBanner />
+        <InstallButton />
         {children}
       </body>
     </html>
