@@ -80,7 +80,12 @@ export function Sheet({ open, onClose, label, children }: SheetProps) {
         if (open) onClose();
       }}
       onClick={(event) => {
-        if (event.target === ref.current) ref.current?.close();
+        // The dialog's own padding also targets the dialog, so check where the tap landed.
+        const dialog = ref.current;
+        if (!dialog || event.target !== dialog) return;
+        const box = dialog.getBoundingClientRect();
+        const { clientX: x, clientY: y } = event;
+        if (x < box.left || x > box.right || y < box.top || y > box.bottom) dialog.close();
       }}
     >
       <div>{children}</div>

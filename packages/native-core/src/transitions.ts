@@ -29,5 +29,6 @@ export const runTransition = async (
     .finally(() => {
       if (id === latest) delete root.dataset.nativeTransition;
     });
-  await transition.updateCallbackDone.catch(() => {});
+  // Rejects only if `update` itself failed, which the caller should hear about.
+  await transition.updateCallbackDone;
 };

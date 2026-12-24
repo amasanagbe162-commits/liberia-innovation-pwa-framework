@@ -12,16 +12,20 @@ export interface NativeLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>
   children?: ReactNode;
 }
 
-/** An anchor for in-app paths that navigates with a transition. */
+/** Only same-app paths such as `/explore` go through the router. */
+const isAppPath = (href: string) => href.startsWith("/") && !href.startsWith("//");
+
+/** An anchor for in-app paths that navigates with a transition. Other links behave normally. */
 export function NativeLink({ href, onClick, target, ...props }: NativeLinkProps) {
   const { navigation } = useNativeContext();
   return (
     <a
       {...props}
       target={target}
-      href={navigation.createHref(href)}
+      href={isAppPath(href) ? navigation.createHref(href) : href}
       onClick={(event) => {
         onClick?.(event);
+        if (!isAppPath(href) || props.download !== undefined) return;
         if (!isPlainClick(event) || (target && target !== "_self")) return;
         event.preventDefault();
         void navigation.navigate(href);
@@ -45,7 +49,7 @@ export function BottomNav({ label = "Primary", className }: BottomNavProps) {
         <a
           key={tab.id}
           href={navigation.createHref(tab.href)}
-          aria-current={tab.id === activeTab ? (path === tab.href ? "page" : "true") : undefined}
+          aria-current={tab.id === activeTab ? (path === (tab.href.replace(/\/+$/, "") || "/") ? "page" : "true") : undefined}
           onClick={(event) => {
             if (!isPlainClick(event)) return;
             event.preventDefault();

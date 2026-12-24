@@ -43,14 +43,16 @@ interface Memory {
 
 const RENDER_TIMEOUT = 500;
 
-const pathOf = (href: string) => href.split(/[?#]/)[0] || "/";
+const trim = (path: string) => path.replace(/\/+$/, "") || "/";
 
 export const matchTab = (tabs: readonly Tab[], path: string): string | null => {
   let match: Tab | undefined;
+  const current = trim(path);
   for (const tab of tabs) {
+    const href = trim(tab.href);
     // The home tab matches only itself, or it would claim every page.
-    const inside = tab.href !== "/" && path.startsWith(`${tab.href.replace(/\/$/, "")}/`);
-    if ((path === tab.href || inside) && (!match || tab.href.length > match.href.length)) match = tab;
+    const inside = href !== "/" && current.startsWith(`${href}/`);
+    if ((current === href || inside) && (!match || href.length > trim(match.href).length)) match = tab;
   }
   return match?.id ?? null;
 };
@@ -63,7 +65,9 @@ export const createNavigation = ({
   storageKey = "native-navigation",
   win = browserWindow(),
 }: NavigationOptions) => {
-  const initialPath = adapter.getPath();
+  // Routers differ on trailing slashes; treat both forms as one screen.
+  const getPath = () => trim(adapter.getPath());
+  const initialPath = getPath();
   const initial: NavigationState = { path: initialPath, activeTab: matchTab(tabs, initialPath), canGoBack: false };
   const store = createStore(initial);
   // Only pathnames and scroll offsets are kept: query strings can hold private values.
@@ -85,7 +89,7 @@ export const createNavigation = ({
     try {
       const stored = JSON.parse(win?.sessionStorage.getItem(storageKey) ?? "null") as Memory | null;
       if (!stored || !Array.isArray(stored.stack)) return;
-      const path = adapter.getPath();
+      const path = getPath();
       // A reload keeps the stack. Arriving any other way starts a new one.
       memory = {
         stack: stored.stack.at(-1) === path ? stored.stack : [path],
@@ -110,11 +114,13 @@ export const createNavigation = ({
   };
 
   const onPath = () => {
-    const path = adapter.getPath();
+    const path = getPath();
     if (path === store.get().path) return;
-    if (popped && memory.stack.at(-2) === path) memory.stack.pop();
+    // Back can skip several screens at once.
+    const earlier = popped ? memory.stack.lastIndexOf(path, memory.stack.length - 2) : -1;
+    if (earlier >= 0) memory.stack.length = earlier + 1;
     else if (replacing) memory.stack[memory.stack.length - 1] = path;
-    else memory.stack.push(path);
+    else if (memory.stack.at(-1) !== path) memory.stack.push(path);
     popped = false;
     replacing = false;
     publish(path);
@@ -131,9 +137,11 @@ export const createNavigation = ({
 
   const rendered = () =>
     new Promise<void>((resolve) => {
+      // A newer navigation replaces the one still being waited for.
+      waiter?.();
       const done = () => {
         clearTimeout(timer);
-        waiter = undefined;
+        if (waiter === done) waiter = undefined;
         resolve();
       };
       // Never leave the screen frozen if the router does not report back.
@@ -154,8 +162,9 @@ export const createNavigation = ({
   const navigate = async (href: string, { replace = false, direction = "forward" as TransitionDirection } = {}) => {
     if (href === store.get().path) return;
     popped = false;
-    // A change of query or hash only does not change the path.
-    if (pathOf(href) === store.get().path) {
+    // A change of query or hash only does not change the screen.
+    const target = href.split(/[?#]/)[0];
+    if (!target || trim(target) === store.get().path) {
       if (replace) adapter.replace(href);
       else adapter.push(href);
       return;
@@ -180,20 +189,22 @@ export const createNavigation = ({
       win?.addEventListener(
         "popstate",
         () => {
-          popped = true;
+          // Hash and query entries also fire popstate, without leaving the screen.
+          const here = trim(adapter.createHref?.(store.get().path) ?? store.get().path);
+          popped = !win.location || trim(win.location.pathname) !== here;
         },
         { signal },
       );
       win?.addEventListener(
         "scroll",
         () => {
-          memory.scroll[adapter.getPath()] = win.scrollY;
+          memory.scroll[getPath()] = win.scrollY;
         },
         { signal, passive: true },
       );
       win?.addEventListener("pagehide", save, { signal });
       const unsubscribe = adapter.subscribe(onPath);
-      const path = adapter.getPath();
+      const path = getPath();
       if (path !== store.get().path) onPath();
       else publish(path);
       return () => {
@@ -209,11 +220,11 @@ export const createNavigation = ({
       if (win) memory.scroll[path] = win.scrollY;
       if (activeTab === id) {
         // Tapping the current tab goes to its first screen, then to the top.
-        if (path !== tab.href) await navigate(tab.href, { direction: "back" });
+        if (path !== trim(tab.href)) await navigate(tab.href, { direction: "back" });
         else win?.scrollTo({ top: 0, behavior: prefersReducedMotion(win) ? "auto" : "smooth" });
         return;
       }
-      const target = memory.tabs[id] ?? tab.href;
+      const target = memory.tabs[id] ?? trim(tab.href);
       restore = target;
       await navigate(target, { direction: "tab", replace: tabHistory === "replace" });
     },
@@ -228,7 +239,7 @@ export const createNavigation = ({
       }
       const { path, activeTab } = store.get();
       const root = tabs.find((tab) => tab.id === activeTab)?.href;
-      await navigate(fallback ?? (root && root !== path ? root : "/"), { replace: true, direction: "back" });
+      await navigate(fallback ?? (root && trim(root) !== path ? root : "/"), { replace: true, direction: "back" });
     },
   };
 };

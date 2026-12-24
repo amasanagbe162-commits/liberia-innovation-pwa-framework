@@ -151,6 +151,86 @@ describe("createNavigation", () => {
     vi.useRealTimers();
   });
 
+  it("does not count one screen twice when it changed before start", () => {
+    const { navigation, stop, history } = setup();
+    stop();
+    history.push("/explore");
+    navigation.start();
+    expect(navigation.getSnapshot()).toMatchObject({ path: "/explore", canGoBack: false });
+  });
+
+  it("ignores a popstate that stays on the same screen", async () => {
+    const { navigation, win, adapter } = setup();
+    await navigation.navigate("/explore");
+    Object.assign(win, { location: { pathname: "/explore" } });
+    win.dispatchEvent(new Event("popstate"));
+    adapter.push("/");
+    expect(navigation.getSnapshot().canGoBack).toBe(true);
+  });
+
+  it("unwinds the stack when Back skips several screens", async () => {
+    const { navigation, win, history, adapter } = setup();
+    await navigation.navigate("/explore");
+    await navigation.navigate("/explore/7");
+    history.splice(1);
+    win.dispatchEvent(new Event("popstate"));
+    adapter.replace("/");
+    expect(navigation.getSnapshot().canGoBack).toBe(false);
+  });
+
+  it.each(["#top", "?sort=new"])("does not wait for a new screen for %s", async (href) => {
+    vi.useFakeTimers();
+    const { navigation, adapter } = setup();
+    await navigation.navigate("/explore");
+    adapter.push.mockImplementation(() => {});
+    let done = false;
+    void navigation.navigate(href).then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("releases an earlier navigation when a new one starts", async () => {
+    vi.useFakeTimers();
+    const { navigation, adapter } = setup();
+    adapter.push.mockImplementation(() => {});
+    let first = false;
+    let second = false;
+    void navigation.navigate("/explore").then(() => {
+      first = true;
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    void navigation.navigate("/explore/7").then(() => {
+      second = true;
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(first).toBe(true);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(second).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("treats a trailing slash as the same screen", async () => {
+    const { navigation } = setup({ start: "/explore/" });
+    expect(navigation.getSnapshot()).toMatchObject({ path: "/explore", activeTab: "explore" });
+  });
+
+  it("reports a router error instead of hiding it", async () => {
+    const { navigation, adapter, win } = setup();
+    Object.assign(win.document, {
+      startViewTransition: (update: () => Promise<void>) => {
+        const updateCallbackDone = Promise.resolve().then(update);
+        return { updateCallbackDone, ready: updateCallbackDone, finished: updateCallbackDone };
+      },
+    });
+    adapter.push.mockImplementation(() => {
+      throw new Error("router failed");
+    });
+    await expect(navigation.navigate("/explore")).rejects.toThrow("router failed");
+  });
+
   it("stops listening", () => {
     const { stop, listeners } = setup();
     stop();
