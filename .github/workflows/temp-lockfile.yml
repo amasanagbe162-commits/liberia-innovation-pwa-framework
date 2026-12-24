@@ -1,0 +1,31 @@
+name: temp-lockfile
+on:
+  push:
+    branches: [native/n1-n2]
+permissions: {}
+jobs:
+  lockfile:
+    if: github.ref == 'refs/heads/native/n1-n2'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Update lockfile
+        run: npx -y pnpm@12.28.0 --pm-on-fail=ignore install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - name: Commit only the lockfile
+        run: |
+          set -euo pipefail
+          changed="$(git status --porcelain --untracked-files=all)"
+          if [ -z "$changed" ]; then echo "Lockfile already up to date"; exit 0; fi
+          if [ "$changed" != " M pnpm-lock.yaml" ]; then
+            echo "Unexpected changes, nothing committed:"; echo "$changed"; exit 1
+          fi
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git commit -m "Update lockfile" pnpm-lock.yaml
+          git push origin HEAD:native/n1-n2
