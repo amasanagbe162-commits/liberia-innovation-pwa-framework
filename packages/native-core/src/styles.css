@@ -1,0 +1,105 @@
+/* Optional. Importing this file is the only way these rules apply. */
+:root {
+  --native-safe-top: env(safe-area-inset-top, 0px);
+  --native-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --native-nav-height: 3.5rem;
+}
+
+a,
+button,
+[role="button"] {
+  /* Removes the double-tap delay. Pinch zoom stays available. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:active,
+button:active {
+  opacity: 0.65;
+}
+
+@media (display-mode: standalone) {
+  html {
+    overscroll-behavior-y: contain;
+  }
+}
+
+.native-bottom-nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: flex;
+  padding: 0 env(safe-area-inset-right, 0px) var(--native-safe-bottom) env(safe-area-inset-left, 0px);
+  background: Canvas;
+  color: CanvasText;
+  border-top: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
+  view-transition-name: native-bottom-nav;
+}
+
+.native-bottom-nav a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--native-nav-height);
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.65;
+}
+
+.native-bottom-nav a[aria-current] {
+  opacity: 1;
+  font-weight: 600;
+}
+
+.native-screen {
+  outline: none;
+  padding-bottom: calc(var(--native-nav-height) + var(--native-safe-bottom));
+}
+
+.native-sheet {
+  width: 100%;
+  max-width: 32rem;
+  max-height: 80dvh;
+  margin: auto auto 0;
+  padding: 1rem 1rem calc(1rem + var(--native-safe-bottom));
+  border: 0;
+  border-radius: 1rem 1rem 0 0;
+  overscroll-behavior: contain;
+}
+
+.native-sheet::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+@keyframes native-from-right {
+  from {
+    transform: translateX(30%);
+    opacity: 0;
+  }
+}
+
+@keyframes native-from-left {
+  from {
+    transform: translateX(-30%);
+    opacity: 0;
+  }
+}
+
+html[data-native-transition="forward"]::view-transition-new(root) {
+  animation: 200ms ease-out native-from-right;
+}
+
+html[data-native-transition="back"]::view-transition-new(root) {
+  animation: 200ms ease-out native-from-left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat per-direction rules. */
+    animation: none !important;
+  }
+}

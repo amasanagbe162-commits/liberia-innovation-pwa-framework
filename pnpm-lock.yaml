@@ -505,6 +505,37 @@ importers:
         specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'
 
+  examples/next-native:
+    dependencies:
+      '@liberia-innovation/native-core':
+        specifier: workspace:*
+        version: link:../../packages/native-core
+      '@liberia-innovation/native-next':
+        specifier: workspace:*
+        version: link:../../packages/native-next
+      '@liberia-innovation/native-react':
+        specifier: workspace:*
+        version: link:../../packages/native-react
+      next:
+        specifier: 16.5.1
+        version: 16.5.1(@babel/core@7.29.13(supports-color@10.2.2))(@types/node@26.6.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.4
+        version: 26.6.4
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
   examples/next-turbo-basic:
     dependencies:
       '@serwist/turbopack':
@@ -961,6 +992,62 @@ importers:
         specifier: 8.0.3
         version: 8.0.3
     devDependencies:
+      tsdown:
+        specifier: 0.23.0
+        version: 0.23.0(@volar/typescript@2.4.28(typescript@7.0.2))(@vue/language-core@3.3.12)(typescript@7.0.2)(vue-tsc@3.3.12(typescript@7.0.2))
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
+  packages/native-core:
+    devDependencies:
+      tsdown:
+        specifier: 0.23.0
+        version: 0.23.0(@volar/typescript@2.4.28(typescript@7.0.2))(@vue/language-core@3.3.12)(typescript@7.0.2)(vue-tsc@3.3.12(typescript@7.0.2))
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
+  packages/native-next:
+    dependencies:
+      '@liberia-innovation/native-core':
+        specifier: workspace:*
+        version: link:../native-core
+      '@liberia-innovation/native-react':
+        specifier: workspace:*
+        version: link:../native-react
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      next:
+        specifier: 16.5.1
+        version: 16.5.1(@babel/core@7.29.13(supports-color@10.2.2))(@types/node@26.6.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 0.23.0
+        version: 0.23.0(@volar/typescript@2.4.28(typescript@7.0.2))(@vue/language-core@3.3.12)(typescript@7.0.2)(vue-tsc@3.3.12(typescript@7.0.2))
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+
+  packages/native-react:
+    dependencies:
+      '@liberia-innovation/native-core':
+        specifier: workspace:*
+        version: link:../native-core
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
       tsdown:
         specifier: 0.23.0
         version: 0.23.0(@volar/typescript@2.4.28(typescript@7.0.2))(@vue/language-core@3.3.12)(typescript@7.0.2)(vue-tsc@3.3.12(typescript@7.0.2))

@@ -1,0 +1,24 @@
+{
+  "name": "@serwist-example/next-native",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@liberia-innovation/native-core": "workspace:*",
+    "@liberia-innovation/native-next": "workspace:*",
+    "@liberia-innovation/native-react": "workspace:*",
+    "next": "16.5.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.4",
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}
