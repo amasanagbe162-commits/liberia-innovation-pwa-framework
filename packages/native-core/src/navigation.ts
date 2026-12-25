@@ -39,6 +39,15 @@ interface Memory {
   stack: string[];
   tabs: Record<string, string>;
   scroll: Record<string, number>;
+  /** Navigation API ids of the history entries this app has shown. */
+  entries: string[];
+  length: number;
+}
+
+/** The parts of the Navigation API used here. */
+interface HistoryApi extends EventTarget {
+  currentEntry: { id: string; index: number } | null;
+  entries(): { id: string }[];
 }
 
 const RENDER_TIMEOUT = 500;
@@ -71,7 +80,10 @@ export const createNavigation = ({
   const initial: NavigationState = { path: initialPath, activeTab: matchTab(tabs, initialPath), canGoBack: false };
   const store = createStore(initial);
   // Only pathnames and scroll offsets are kept: query strings can hold private values.
-  let memory: Memory = { stack: [initialPath], tabs: {}, scroll: {} };
+  let memory: Memory = { stack: [initialPath], tabs: {}, scroll: {}, entries: [], length: 0 };
+  let loaded = false;
+  let pushing = false;
+  let length = 0;
   let popped = false;
   let replacing = false;
   let restore: string | undefined;
@@ -79,6 +91,7 @@ export const createNavigation = ({
 
   const save = () => {
     try {
+      memory.length = win?.history?.length ?? 0;
       win?.sessionStorage.setItem(storageKey, JSON.stringify(memory));
     } catch {
       // Storage is optional.
@@ -86,29 +99,51 @@ export const createNavigation = ({
   };
 
   const load = () => {
+    // A restart within one page keeps what is already known.
+    if (loaded) return;
+    loaded = true;
+    length = win?.history?.length ?? 0;
     try {
       const stored = JSON.parse(win?.sessionStorage.getItem(storageKey) ?? "null") as Memory | null;
       if (!stored || !Array.isArray(stored.stack)) return;
       const path = getPath();
-      // A reload keeps the stack. Arriving any other way starts a new one.
+      // Trust the old stack only if the browser says this is the same history entry again.
+      // A link from outside the app looks identical apart from that.
+      const type = (win?.performance?.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
+      const same = (type === "reload" || type === "back_forward") && stored.length === length && stored.stack.at(-1) === path;
       memory = {
-        stack: stored.stack.at(-1) === path ? stored.stack : [path],
+        stack: same ? stored.stack : [path],
         tabs: { ...stored.tabs },
         scroll: { ...stored.scroll },
+        entries: Array.isArray(stored.entries) ? stored.entries : [],
+        length,
       };
     } catch {
       // Ignore damaged or blocked storage.
     }
   };
 
+  const historyApi = () => (win as (Window & { navigation?: HistoryApi }) | undefined)?.navigation;
+
+  const record = () => {
+    const id = historyApi()?.currentEntry?.id;
+    if (id && !memory.entries.includes(id)) memory.entries = [...memory.entries, id].slice(-200);
+  };
+
+  // The browser's own `canGoBack` also counts pages that are not part of this app.
   const canGoBack = () => {
-    const api = (win as (Window & { navigation?: { canGoBack?: boolean } }) | undefined)?.navigation;
-    return api?.canGoBack ?? memory.stack.length > 1;
+    const api = historyApi();
+    if (api?.currentEntry) {
+      const previous = api.entries()[api.currentEntry.index - 1];
+      return previous !== undefined && memory.entries.includes(previous.id);
+    }
+    return memory.stack.length > 1;
   };
 
   const publish = (path: string) => {
     const activeTab = matchTab(tabs, path) ?? store.get().activeTab;
     if (activeTab) memory.tabs[activeTab] = path;
+    record();
     store.set({ path, activeTab, canGoBack: canGoBack() });
     save();
   };
@@ -116,13 +151,20 @@ export const createNavigation = ({
   const onPath = () => {
     const path = getPath();
     if (path === store.get().path) return;
-    // Back can skip several screens at once.
-    const earlier = popped ? memory.stack.lastIndexOf(path, memory.stack.length - 2) : -1;
-    if (earlier >= 0) memory.stack.length = earlier + 1;
-    else if (replacing) memory.stack[memory.stack.length - 1] = path;
-    else if (memory.stack.at(-1) !== path) memory.stack.push(path);
+    // Without the Navigation API, count only entries known to have been added by this page.
+    const grew = (win?.history?.length ?? 0) > length;
+    length = win?.history?.length ?? 0;
+    if (popped) {
+      // Back can skip several screens at once. An unknown destination starts again.
+      const earlier = memory.stack.lastIndexOf(path, memory.stack.length - 2);
+      if (earlier >= 0) memory.stack.length = earlier + 1;
+      else memory.stack = [path];
+    } else if (!replacing && (pushing || grew)) {
+      if (memory.stack.at(-1) !== path) memory.stack.push(path);
+    } else memory.stack[memory.stack.length - 1] = path;
     popped = false;
     replacing = false;
+    pushing = false;
     publish(path);
 
     if (restore === path) {
@@ -171,6 +213,7 @@ export const createNavigation = ({
     }
     await move(() => {
       replacing = replace;
+      pushing = !replace;
       if (replace) adapter.replace(href);
       else adapter.push(href);
     }, direction);
@@ -203,6 +246,14 @@ export const createNavigation = ({
         { signal, passive: true },
       );
       win?.addEventListener("pagehide", save, { signal });
+      historyApi()?.addEventListener(
+        "currententrychange",
+        () => {
+          record();
+          save();
+        },
+        { signal },
+      );
       const unsubscribe = adapter.subscribe(onPath);
       const path = getPath();
       if (path !== store.get().path) onPath();

@@ -11,7 +11,14 @@ const storage = (data = new Map<string, string>()) => ({
   setItem: (key: string, value: string) => void data.set(key, value),
 });
 
-const setup = ({ start = "/", sessionStorage = storage(), tabHistory = "push" as "push" | "replace" } = {}) => {
+const setup = ({
+  start = "/",
+  sessionStorage = storage(),
+  tabHistory = "push" as "push" | "replace",
+  navigationType = "navigate",
+  /** Entries that were in the tab before the app loaded. */
+  before = 0,
+} = {}) => {
   const history = [start];
   const listeners = new Set<() => void>();
   const win = Object.assign(new EventTarget(), {
@@ -19,6 +26,12 @@ const setup = ({ start = "/", sessionStorage = storage(), tabHistory = "push" as
     sessionStorage,
     scrollY: 0,
     scrollTo: vi.fn(),
+    history: {
+      get length() {
+        return before + history.length;
+      },
+    },
+    performance: { getEntriesByType: () => [{ type: navigationType }] },
     matchMedia: () => ({ matches: false }),
   });
   const emit = () => {
@@ -123,7 +136,7 @@ describe("createNavigation", () => {
     await first.navigation.navigate("/explore?token=secret");
     first.stop();
     expect([...data.values()].join()).not.toContain("secret");
-    const second = setup({ start: "/explore", sessionStorage: storage(data) });
+    const second = setup({ start: "/explore", sessionStorage: storage(data), navigationType: "reload", before: 1 });
     expect(second.navigation.getSnapshot().canGoBack).toBe(true);
   });
 
@@ -154,7 +167,7 @@ describe("createNavigation", () => {
   it("does not count one screen twice when it changed before start", () => {
     const { navigation, stop, history } = setup();
     stop();
-    history.push("/explore");
+    history[0] = "/explore";
     navigation.start();
     expect(navigation.getSnapshot()).toMatchObject({ path: "/explore", canGoBack: false });
   });
@@ -229,6 +242,75 @@ describe("createNavigation", () => {
       throw new Error("router failed");
     });
     await expect(navigation.navigate("/explore")).rejects.toThrow("router failed");
+  });
+
+  it.each(["/", "/explore/7"])("stays in the app on Back after arriving at %s from another website", async (start) => {
+    const { navigation, adapter } = setup({ start, before: 1 });
+    await navigation.back();
+    expect(adapter.back).not.toHaveBeenCalled();
+  });
+
+  it("forgets earlier history after leaving the app and coming back by a link", async () => {
+    const data = new Map<string, string>();
+    const first = setup({ sessionStorage: storage(data) });
+    await first.navigation.navigate("/explore/7");
+    first.stop();
+    const second = setup({ start: "/explore/7", sessionStorage: storage(data), before: 3 });
+    await second.navigation.back();
+    expect(second.adapter.back).not.toHaveBeenCalled();
+    expect(second.adapter.replace).toHaveBeenCalledWith("/explore");
+  });
+
+  it("does not count a router replace as a new entry", async () => {
+    const { navigation, adapter } = setup({ before: 1 });
+    adapter.replace("/explore");
+    await navigation.back();
+    expect(adapter.back).not.toHaveBeenCalled();
+  });
+
+  describe("with the Navigation API", () => {
+    /** A browser history in which `outside` entries do not belong to the app. */
+    const withEntries = (outside: number, sessionStorage = storage()) => {
+      const app = setup({ sessionStorage });
+      app.stop();
+      const ids = [...Array.from({ length: outside }, (_, i) => `outside-${i}`), "entry-0"];
+      let index = ids.length - 1;
+      let made = 0;
+      const api = Object.assign(new EventTarget(), {
+        canGoBack: outside > 0,
+        entries: () => ids.map((id) => ({ id })),
+      });
+      // Defined separately: Object.assign would read the getter only once.
+      Object.defineProperty(api, "currentEntry", { get: () => ({ id: ids[index]!, index }) });
+      Object.assign(app.win, { navigation: api });
+      app.adapter.push.mockImplementation((href: string) => {
+        ids.splice(++index, ids.length, `entry-${++made}`);
+        app.history.push(href);
+        api.dispatchEvent(new Event("currententrychange"));
+        for (const listener of app.listeners) listener();
+      });
+      app.navigation.start();
+      app.adapter.back.mockImplementation(() => {
+        index--;
+        app.history.pop();
+        app.win.dispatchEvent(new Event("popstate"));
+        for (const listener of app.listeners) listener();
+      });
+      return { ...app, api, ids };
+    };
+
+    it("ignores an earlier entry that the app never showed", async () => {
+      const { navigation, adapter } = withEntries(1);
+      await navigation.back();
+      expect(adapter.back).not.toHaveBeenCalled();
+    });
+
+    it("uses browser Back for an entry the app did show", async () => {
+      const { navigation, adapter } = withEntries(1);
+      await navigation.navigate("/explore");
+      await navigation.back();
+      expect(adapter.back).toHaveBeenCalledOnce();
+    });
   });
 
   it("stops listening", () => {

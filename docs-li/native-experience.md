@@ -40,7 +40,8 @@ Other routers implement `NavigationAdapter`: `getPath`, `push`, `replace`, `back
 ## Behavior
 
 - Tapping the current tab goes to its first screen, then scrolls to the top.
-- `back()` stays inside the app. After a deep link it goes to the tab's first screen, or `/`.
+- `back()` uses browser Back only when the previous history entry is one the app showed. Otherwise, such as after a deep link or arriving from another page, it goes to the tab's first screen, or `/`.
+- This applies to the app's own Back controls. The device or browser Back button is never intercepted and can leave the app.
 - `tabHistory="push"` (default) lets Back return to the previous tab. `"replace"` adds no history.
 - Pathnames and scroll positions are kept in `sessionStorage`. Query strings are not.
 
@@ -49,9 +50,24 @@ Other routers implement `NavigationAdapter`: `getPath`, `push`, `replace`, `back
 - Browser Back is not animated, and Android's predictive Back preview cannot be controlled.
 - Only window scroll is remembered, not scrolling inside containers. Content that loads late may not restore.
 - Memory lasts for the browser session. If the system closes the app, it may be lost.
-- Without the Navigation API, knowing whether Back stays in the app is a best guess.
+- Without the Navigation API, `back()` errs on the side of staying: it may go to the parent screen where real Back would have been safe, for example after using Forward.
 - A saved theme that differs from the system can flash on first load.
 - No gestures, pull to refresh, haptics, splash images or push yet.
+
+## Real-device checklist (Android, not yet done)
+
+These cover the React and Next.js components as well as the core.
+
+- [ ] `NativeNextProvider`: navigation works and transitions look right.
+- [ ] `BottomNav`: tab switching, current-tab tap, safe area and touch targets.
+- [ ] `NativeLink`: in-app and external links.
+- [ ] `Screen`: focus moves after navigation (check with TalkBack).
+- [ ] `Sheet`: opens, closes on backdrop tap but not on its own padding, and closes on Android Back.
+- [ ] App Back and Android Back, including arriving from another website.
+- [ ] Deep links, reload and return after leaving the app.
+- [ ] Scroll restoration.
+- [ ] Theme switching.
+- [ ] Portrait, landscape and large text.
 
 ## Testing
 
