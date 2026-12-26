@@ -3,6 +3,23 @@
   --native-safe-top: env(safe-area-inset-top, 0px);
   --native-safe-bottom: env(safe-area-inset-bottom, 0px);
   --native-nav-height: 3.5rem;
+  --native-bar-height: 3.5rem;
+  /* The largest the bottom inset can be. Stays still while Chrome's bottom edge moves. */
+  /* Never smaller than the current inset, or the bar would float above the screen edge. */
+  --native-safe-bottom-max: max(env(safe-area-max-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+}
+
+/* Installed app and browser tab. CSS decides, so there is no flash while scripts load. */
+@media (display-mode: browser) {
+  [data-native-app-only] {
+    display: none !important;
+  }
+}
+
+@media not all and (display-mode: browser) {
+  [data-native-web-only] {
+    display: none !important;
+  }
 }
 
 a,
@@ -27,11 +44,13 @@ button:active {
 .native-bottom-nav {
   position: fixed;
   inset: auto 0 0 0;
+  /* Positioned this way, the bar follows the inset without resizing during scroll. */
+  bottom: calc(env(safe-area-inset-bottom, 0px) - var(--native-safe-bottom-max));
   z-index: 40;
   display: flex;
-  padding: 0 env(safe-area-inset-right, 0px) var(--native-safe-bottom) env(safe-area-inset-left, 0px);
-  background: Canvas;
-  color: CanvasText;
+  padding: 0 env(safe-area-inset-right, 0px) var(--native-safe-bottom-max) env(safe-area-inset-left, 0px);
+  background: var(--native-bar-background, Canvas);
+  color: var(--native-bar-color, CanvasText);
   border-top: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
   view-transition-name: native-bottom-nav;
 }
@@ -56,6 +75,53 @@ button:active {
 .native-screen {
   outline: none;
   padding-bottom: calc(var(--native-nav-height) + var(--native-safe-bottom));
+}
+
+.native-app-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  box-sizing: content-box;
+  min-height: var(--native-bar-height);
+  padding: env(safe-area-inset-top, 0px) max(0.5rem, env(safe-area-inset-right, 0px)) 0 max(0.5rem, env(safe-area-inset-left, 0px));
+  background: var(--native-bar-background, Canvas);
+  color: var(--native-bar-color, CanvasText);
+  view-transition-name: native-app-bar;
+}
+
+.native-app-bar button {
+  min-width: 3rem;
+  min-height: 3rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.5rem;
+}
+
+.native-app-title {
+  margin: 0;
+  padding-inline: 0.5rem;
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media not all and (display-mode: browser) {
+  .native-app-shell .native-screen {
+    padding-top: var(--native-content-top, calc(var(--native-bar-height) + env(safe-area-inset-top, 0px)));
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+}
+
+@media (display-mode: browser) {
+  .native-app-shell .native-screen {
+    padding-bottom: 0;
+  }
 }
 
 .native-sheet {

@@ -1,6 +1,6 @@
 "use client";
 import { NativeNextProvider } from "@liberia-innovation/native-next";
-import { BottomNav, Screen, useTheme } from "@liberia-innovation/native-react";
+import { AppShell, useTheme } from "@liberia-innovation/native-react";
 import type { ReactNode } from "react";
 
 const TABS = [
@@ -14,9 +14,14 @@ export function Shell({ children }: { children: ReactNode }) {
   useTheme({ colors: { light: "#ffffff", dark: "#000000" } });
   return (
     <NativeNextProvider tabs={TABS}>
+      <header data-native-web-only style={{ padding: "1rem", borderBottom: "1px solid gray" }}>
+        Website header
+      </header>
       {/* Next.js already announces route changes. */}
-      <Screen announce={false}>{children}</Screen>
-      <BottomNav />
+      <AppShell announce={false}>{children}</AppShell>
+      <footer data-native-web-only style={{ padding: "1rem", borderTop: "1px solid gray" }}>
+        Website footer
+      </footer>
     </NativeNextProvider>
   );
 }

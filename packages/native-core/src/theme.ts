@@ -11,12 +11,15 @@ export interface ThemeOptions {
   /** Colors for the browser's status bar, where the browser uses `theme-color`. */
   colors?: { light: string; dark: string };
   storageKey?: string;
+  /** Used until the person chooses. Set `dark` or `light` for an app with one look. */
+  defaultPreference?: ThemePreference;
   win?: Window;
 }
 
 const INITIAL: ThemeState = { preference: "system", resolved: "light" };
 
-export const createTheme = ({ colors, storageKey = "native-theme", win = browserWindow() }: ThemeOptions = {}) => {
+export const createTheme = ({ colors, storageKey = "native-theme", defaultPreference = "system", win = browserWindow() }: ThemeOptions = {}) => {
+  const initial: ThemeState = defaultPreference === "system" ? INITIAL : { preference: defaultPreference, resolved: defaultPreference };
   const query = () => win?.matchMedia("(prefers-color-scheme: dark)");
 
   const apply = (preference: ThemePreference) => {
@@ -41,13 +44,13 @@ export const createTheme = ({ colors, storageKey = "native-theme", win = browser
   const stored = (): ThemePreference => {
     try {
       const value = win?.localStorage.getItem(storageKey);
-      return value === "light" || value === "dark" ? value : "system";
+      return value === "light" || value === "dark" || value === "system" ? value : defaultPreference;
     } catch {
-      return "system";
+      return defaultPreference;
     }
   };
 
-  const store = createStore<ThemeState>(INITIAL, () => {
+  const store = createStore<ThemeState>(initial, () => {
     const media = query();
     const onChange = () => apply(store.get().preference);
     media?.addEventListener("change", onChange);
@@ -58,7 +61,7 @@ export const createTheme = ({ colors, storageKey = "native-theme", win = browser
   return {
     subscribe: store.subscribe,
     getSnapshot: store.get,
-    getServerSnapshot: () => INITIAL,
+    getServerSnapshot: () => initial,
     setPreference: (preference: ThemePreference) => {
       try {
         win?.localStorage.setItem(storageKey, preference);

@@ -72,3 +72,15 @@ These cover the React and Next.js components as well as the core.
 ## Testing
 
 Unit tests cover the core. The React and Next.js layers were driven by hand-run scripts in headless Chromium on Next 15.5 (React 18) and 16.5 (React 19); those scripts are not in CI. **Not tested on a real phone.** Android Back, touch feel and iOS behavior are unverified.
+
+## App shell (Stage 1)
+
+`AppShell` adds an app bar and the tab bar, shown only in the installed app. Put it inside the provider.
+
+- Mark the website header and footer with `data-native-web-only`. Use `data-native-app-only` for app-only content. CSS decides, so there is no flash.
+- Color the bars with `--native-bar-background` and `--native-bar-color`. Set `--native-content-top` if your pages already leave room for a header.
+- An app with one look passes `defaultPreference: "dark"` (or `"light"`) to the theme.
+- `createAppManifest` builds a standalone manifest, including maskable icons and shortcuts.
+- Make sure every page reachable from your website header is also reachable in the app.
+
+Not yet verified on a real device: safe areas, system bar colors, landscape, 3-button navigation, large text.

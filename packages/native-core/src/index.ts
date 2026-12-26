@@ -1,6 +1,7 @@
 export { type Capabilities, getCapabilities, getPlatform, type Platform, type Support } from "./capabilities.js";
 export { onBackRequest } from "./dismiss.js";
 export { createLifecycle, type LifecycleState } from "./lifecycle.js";
+export { type AppManifestOptions, createAppManifest } from "./manifest.js";
 export {
   createNavigation,
   matchTab,
